@@ -42,7 +42,7 @@ export function homeForRole(role: UserRole) {
 
 const roleRoutes: Record<UserRole, string[]> = {
   admin: ['*'],
-  waiter: ['/table-management', '/order-creation'],
+  waiter: ['/table-management', '/order-creation', '/new-order', '/online-orders', '/orders-billing', '/reports', '/order-settlement', '/payment-complete'],
   kitchen: ['/kitchen-display', '/kot-view'],
 };
 
