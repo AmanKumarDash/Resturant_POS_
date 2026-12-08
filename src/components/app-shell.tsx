@@ -1,13 +1,25 @@
-import { Link, Stack, usePathname, type Href } from 'expo-router';
+import { Link, Stack, usePathname, useRouter, type Href } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Children, type ComponentProps, useEffect, useState } from 'react';
+import { Pressable, ScrollView as NativeScrollView, StyleSheet, TextInput, View as NativeView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { canAccessRoute, homeForRole, useAuth } from '@/components/auth-state';
+import { LoginScreen } from '@/components/login-screen';
 import { navigationItems } from '@/constants/navigation';
 import { Colors, Fonts, Layout } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { AppText as Text } from '@/components/ui/app-text';
+
+function View({ children, ...props }: ComponentProps<typeof NativeView>) {
+  const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
+  return <NativeView {...props}>{safeChildren}</NativeView>;
+}
+
+function ScrollView({ children, ...props }: ComponentProps<typeof NativeScrollView>) {
+  const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
+  return <NativeScrollView {...props}>{safeChildren}</NativeScrollView>;
+}
 
 const headerLinks = [
   { label: 'Add restaurant', href: '/restaurant', icon: 'storefront', iosIcon: 'building.2.fill' },
@@ -41,13 +53,27 @@ function NavItem({ item, active, compact = false, collapsed = false, onNavigate 
 export function AppShell() {
   const { isMobile, isCompact } = useBreakpoint();
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
   const [search, setSearch] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null);
-  const activeItem = navigationItems.find((item) => item.href === pathname) ?? navigationItems[0];
+  const roleNavigation = user ? navigationItems.filter((item) => canAccessRoute(user.role, item.href)) : [];
+  const activeItem = roleNavigation.find((item) => item.href === pathname) ?? roleNavigation[0] ?? navigationItems[0];
   const sidebarCollapsed = sidebarOverride ?? isCompact;
-  const moreItems = navigationItems.slice(4);
+  const moreItems = roleNavigation.slice(4);
   const moreIsActive = moreItems.some((item) => item.href === pathname);
+  const signOut = () => {
+    logout();
+    router.replace('/' as Href);
+  };
+
+  useEffect(() => {
+    if (user && !canAccessRoute(user.role, pathname)) router.replace(homeForRole(user.role) as Href);
+  }, [pathname, router, user]);
+
+  if (!user) return <LoginScreen />;
+  if (!canAccessRoute(user.role, pathname)) return null;
 
   return (
     <SafeAreaView style={styles.safe} edges={isMobile ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}>
@@ -72,7 +98,7 @@ export function AppShell() {
             </View>
             {!sidebarCollapsed && <Text style={styles.navHeading}>WORKSPACE</Text>}
             <ScrollView style={styles.navScroll} showsVerticalScrollIndicator={false} contentContainerStyle={styles.navList}>
-              {navigationItems.map((item) => <NavItem key={item.href} item={item} active={activeItem.href === item.href} collapsed={sidebarCollapsed} />)}
+              {roleNavigation.map((item) => <NavItem key={item.href} item={item} active={activeItem.href === item.href} collapsed={sidebarCollapsed} />)}
             </ScrollView>
             <View style={[styles.sidebarFooter, sidebarCollapsed && styles.sidebarFooterCompact]}>
               <View style={styles.helpIcon}><AppIcon name="help" iosName="questionmark" color={Colors.accent} size={18} /></View>
@@ -81,7 +107,8 @@ export function AppShell() {
             </View>
             <View style={[styles.profile, sidebarCollapsed && styles.profileCompact]}>
               <View style={styles.avatar}><Text style={styles.avatarText}>AS</Text></View>
-              {!sidebarCollapsed && <View style={styles.profileCopy}><Text style={styles.profileName}>Ananya Shah</Text><Text style={styles.profileRole}>Restaurant owner</Text></View>}
+              {!sidebarCollapsed && <View style={styles.profileCopy}><Text style={styles.profileName}>{user.name}</Text><Text style={styles.profileRole}>{user.title}</Text></View>}
+              <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={signOut} style={styles.signOut}><Text style={styles.signOutText}>↪</Text></Pressable>
               {!sidebarCollapsed && <AppIcon name="more_horiz" iosName="ellipsis" color={Colors.sidebarMuted} size={18} />}
             </View>
           </View>
@@ -96,11 +123,11 @@ export function AppShell() {
             )}
             <View style={styles.topActions}>
               {!isCompact && <View style={styles.searchBox}><AppIcon name="search" iosName="magnifyingglass" color={Colors.muted} size={18} /><TextInput value={search} onChangeText={setSearch} placeholder="Search anything..." placeholderTextColor={Colors.muted} style={styles.searchInput} returnKeyType="search" /></View>}
-              {!isCompact && headerLinks.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityLabel={item.label} style={({ pressed }) => StyleSheet.flatten([styles.headerLink, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={Colors.brand} size={18} /><Text style={styles.headerLinkText}>{item.label}</Text></Pressable></Link>)}
-              {isCompact && !isMobile && headerLinks.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityLabel={item.label} style={({ pressed }) => StyleSheet.flatten([styles.headerIconLink, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={Colors.brand} size={18} /></Pressable></Link>)}
+              {user.role === 'admin' && !isCompact && headerLinks.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityLabel={item.label} style={({ pressed }) => StyleSheet.flatten([styles.headerLink, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={Colors.brand} size={18} /><Text style={styles.headerLinkText}>{item.label}</Text></Pressable></Link>)}
+              {user.role === 'admin' && isCompact && !isMobile && headerLinks.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityLabel={item.label} style={({ pressed }) => StyleSheet.flatten([styles.headerIconLink, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={Colors.brand} size={18} /></Pressable></Link>)}
               {isMobile && <Link href={'/order-creation' as Href} asChild><Pressable accessibilityRole="button" style={({ pressed }) => StyleSheet.flatten([styles.mobileNewOrder, pressed && styles.pressed])}><AppIcon name="add" iosName="plus" color={Colors.surface} size={16} /><Text style={styles.mobileNewOrderText}>New order</Text></Pressable></Link>}
               <Pressable accessibilityLabel="Notifications" style={styles.iconButton}><AppIcon name="notifications_none" iosName="bell" color={Colors.ink} size={20} /><View style={styles.notificationDot} /></Pressable>
-              {isMobile && <View style={styles.avatarMobile}><Text style={styles.avatarText}>AS</Text></View>}
+              {isMobile && <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={signOut} style={styles.avatarMobile}><Text style={styles.avatarText}>{user.name.split(' ').map((part) => part[0]).join('').slice(0, 2)}</Text></Pressable>}
               {!isMobile && <Link href={'/order-creation' as Href} asChild><Pressable style={({ pressed }) => StyleSheet.flatten([styles.addButton, pressed && styles.pressed])}><AppIcon name="add" iosName="plus" color={Colors.surface} size={19} /><Text style={styles.addButtonText}>New order</Text></Pressable></Link>}
             </View>
           </View>
@@ -108,7 +135,7 @@ export function AppShell() {
           {isMobile && <View style={styles.mobileNavWrap}>
             {moreOpen && <ScrollView style={styles.moreMenu} showsVerticalScrollIndicator={false}>{moreItems.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityState={{ selected: pathname === item.href }} onPress={() => setMoreOpen(false)} style={({ pressed }) => StyleSheet.flatten([styles.moreMenuItem, pathname === item.href && styles.moreMenuItemActive, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={pathname === item.href ? Colors.brand : Colors.muted} size={18} /><Text style={[styles.moreMenuLabel, pathname === item.href && styles.moreMenuLabelActive]}>{item.label}</Text></Pressable></Link>)}</ScrollView>}
             <View style={styles.mobileNav}>
-              {navigationItems.slice(0, 4).map((item) => <NavItem key={item.href} compact item={item} active={activeItem.href === item.href} />)}
+              {roleNavigation.slice(0, 4).map((item) => <NavItem key={item.href} compact item={item} active={activeItem.href === item.href} />)}
               <Pressable accessibilityRole="button" accessibilityLabel="More navigation" accessibilityState={{ selected: moreIsActive || moreOpen }} onPress={() => setMoreOpen((open) => !open)} style={[styles.mobileNavItem, (moreIsActive || moreOpen) && styles.mobileNavActive]}>
                 <AppIcon name="more_horiz" iosName="ellipsis" color={moreIsActive || moreOpen ? Colors.brand : Colors.muted} size={19} /><Text style={[styles.mobileNavLabel, (moreIsActive || moreOpen) && styles.mobileNavLabelActive]}>More</Text>
               </Pressable>
@@ -138,6 +165,7 @@ const styles = StyleSheet.create({
   sidebarFooter: { marginTop: 10, marginBottom: 15, backgroundColor: '#1B2A47', borderColor: '#34405A', borderWidth: 1, borderRadius: 12, minHeight: 65, paddingHorizontal: 10, alignItems: 'center', flexDirection: 'row', gap: 9 }, sidebarFooterCompact: { justifyContent: 'center', paddingHorizontal: 0 },
   helpIcon: { width: 34, height: 34, backgroundColor: '#2B3954', borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, helpTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' }, helpSubtitle: { color: Colors.sidebarMuted, fontSize: 12, marginTop: 4 },
   profile: { borderTopColor: '#34405A', borderTopWidth: 1, paddingTop: 15, flexDirection: 'row', alignItems: 'center', gap: 10 }, profileCompact: { justifyContent: 'center', paddingTop: 12 }, avatar: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3D5B0' }, avatarText: { color: '#704C2C', fontSize: 12, fontWeight: '800' }, profileCopy: { flex: 1 }, profileName: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' }, profileRole: { color: Colors.sidebarMuted, fontSize: 12, marginTop: 3 },
+  signOut: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: '#2B3954' }, signOutText: { color: Colors.sidebarMuted, fontSize: 17, fontWeight: '700' },
   main: { flex: 1, minWidth: 0 }, topbar: { minHeight: 70, backgroundColor: Colors.surface, borderBottomWidth: 1, borderBottomColor: Colors.border, paddingHorizontal: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, topbarCompact: { paddingHorizontal: 14, gap: 7 },
   breadcrumb: { flexDirection: 'row', alignItems: 'center', gap: 10 }, breadcrumbMuted: { color: Colors.muted, fontSize: 14 }, breadcrumbSlash: { color: '#B5BECD', fontSize: 14 }, breadcrumbCurrent: { color: Colors.ink, fontSize: 14, fontWeight: '700' }, topActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   searchBox: { height: 41, width: 205, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, gap: 8, marginRight: 4 }, searchInput: { flex: 1, color: Colors.ink, fontSize: 14, fontFamily: Fonts.sans, paddingVertical: 0 },

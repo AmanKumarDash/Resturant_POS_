@@ -1,9 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
 import { Children, type ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View as NativeView } from 'react-native';
+import { Pressable, ScrollView as NativeScrollView, StyleSheet, TextInput, View as NativeView } from 'react-native';
 
 import { AppText as Text } from '@/components/ui/app-text';
+import { useAuth } from '@/components/auth-state';
 import { Colors } from '@/constants/theme';
 import { orderTotals, usePosFlow, type OrderType, type PaymentMode, type PosOrder, type TableStatus } from '@/components/pos-flow-state';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -31,6 +32,11 @@ const tableTitle = (table: number) => table > 20 ? `Hall ${table - 20}` : `Table
 function View({ children, ...props }: ComponentProps<typeof NativeView>) {
   const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
   return <NativeView {...props}>{safeChildren}</NativeView>;
+}
+
+function ScrollView({ children, ...props }: ComponentProps<typeof NativeScrollView>) {
+  const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
+  return <NativeScrollView {...props}>{safeChildren}</NativeScrollView>;
 }
 
 export function DocumentedFlowScreen({ screen }: { screen: Screen }) {
@@ -70,6 +76,7 @@ function TableManagementScreen({ statusOnly = false, completed = false }: { stat
   const { isMobile } = useBreakpoint();
   const router = useRouter();
   const clock = useClock();
+  const { user } = useAuth();
   const { orders, tableStatuses, startOrder, newOrder, selectOrder, selectedTable, lastCompletedOrder, notice, clearNotice } = usePosFlow();
   const [billSearch, setBillSearch] = useState('');
   const activeOrder = (tableNo: number) => orders.find((order) => order.tableNo === tableNo && !['paid', 'cancelled'].includes(order.status));
@@ -82,6 +89,12 @@ function TableManagementScreen({ statusOnly = false, completed = false }: { stat
   const counts = floors.flatMap((item) => item.tables.map(getTableStatus)).reduce((value, status) => ({ ...value, [status]: value[status] + 1 }), { blank: 0, running: 0, kot: 0, printed: 0, paid: 0 });
   const openTable = (tableNo: number) => {
     const order = activeOrder(tableNo);
+    if (user?.role === 'waiter') {
+      if (order) selectOrder(order.id);
+      else startOrder(tableNo, 'Dine In');
+      router.push('/order-creation' as Href);
+      return;
+    }
     if (order) {
       selectOrder(order.id);
       router.push(order.status === 'draft' ? '/order-creation' : statusOnly ? '/order-settlement' : '/table-status');
@@ -93,8 +106,8 @@ function TableManagementScreen({ statusOnly = false, completed = false }: { stat
   return <ScreenFrame eyebrow={statusOnly ? 'TABLE STATUS MANAGEMENT' : completed ? 'PAYMENT COMPLETE' : 'TABLE VIEW & MANAGEMENT'} title={statusOnly ? 'Table status' : 'Table view'} description={statusOnly ? 'Open a running order, review its bill or choose a blank table to start service.' : 'View each floor, check availability and manage reservations and active orders.'}>
     {completed && lastCompletedOrder && <View style={s.paymentBanner}><View style={s.paymentBannerIcon}><Text style={s.paymentBannerCheck}>✓</Text></View><View style={s.paymentBannerCopy}><Text style={s.paymentBannerTitle}>Payment complete · {tableTitle(lastCompletedOrder.tableNo ?? 0)} released</Text><Text style={s.paymentBannerText}>{lastCompletedOrder.id} settled for {money(orderTotals(lastCompletedOrder).total)}. The table is now blank and available.</Text></View><Button label="Dismiss" small secondary onPress={clearNotice} /></View>}
     {!completed && notice.length > 0 && <Notice text={notice} success={notice.toLowerCase().includes('complete')} />}
-    <View style={[s.tableToolbar, isMobile && s.tableToolbarMobile]}><View style={s.actionRow}><Button label="＋ New Order" onPress={() => { newOrder(selectedTable, 'Dine In'); router.push('/order-creation' as Href); }} /><View style={s.billNo}><TextInput value={billSearch} onChangeText={setBillSearch} onSubmitEditing={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} placeholder="Bill No." placeholderTextColor={Colors.muted} style={s.billNoInput} /><Button label="⌕" small secondary onPress={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} /></View></View><View style={s.actionRow}><Button label="Delivery" onPress={() => { newOrder(null, 'Delivery'); router.push('/order-creation' as Href); }} /><Button label="Pick Up" onPress={() => { newOrder(null, 'Pick Up'); router.push('/order-creation' as Href); }} /><Button label="＋ Add Table" secondary onPress={() => router.push('/configuration' as Href)} /></View></View>
-    <View style={s.tableOptions}><View style={s.actionRow}><Button label="＋ Table Reservation" secondary onPress={() => router.push('/management' as Href)} /><Button label="＋ Contactless" secondary onPress={() => router.push('/configuration' as Href)} /></View><View style={s.actionRow}><Button label="Move KOT / Items" secondary onPress={() => router.push('/kot-view' as Href)} /></View></View>
+    {user?.role !== 'waiter' && <View style={[s.tableToolbar, isMobile && s.tableToolbarMobile]}><View style={s.actionRow}><Button label="＋ New Order" onPress={() => { newOrder(selectedTable, 'Dine In'); router.push('/order-creation' as Href); }} /><View style={s.billNo}><TextInput value={billSearch} onChangeText={setBillSearch} onSubmitEditing={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} placeholder="Bill No." placeholderTextColor={Colors.muted} style={s.billNoInput} /><Button label="⌕" small secondary onPress={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} /></View></View><View style={s.actionRow}><Button label="Delivery" onPress={() => { newOrder(null, 'Delivery'); router.push('/order-creation' as Href); }} /><Button label="Pick Up" onPress={() => { newOrder(null, 'Pick Up'); router.push('/order-creation' as Href); }} /><Button label="＋ Add Table" secondary onPress={() => router.push('/configuration' as Href)} /></View></View>}
+    {user?.role !== 'waiter' && <View style={s.tableOptions}><View style={s.actionRow}><Button label="＋ Table Reservation" secondary onPress={() => router.push('/management' as Href)} /><Button label="＋ Contactless" secondary onPress={() => router.push('/configuration' as Href)} /></View><View style={s.actionRow}><Button label="Move KOT / Items" secondary onPress={() => router.push('/kot-view' as Href)} /></View></View>}
     <View style={s.legendWrap}>{([['blank', 'Blank Table'], ['running', 'Running Table'], ['printed', 'Printed Table'], ['paid', 'Paid Table'], ['kot', 'Running KOT Table']] as [TableStatus, string][]).map(([key, title]) => <View key={key} style={s.legend}><View style={[s.legendCircle, s[`table_${key}`]]} /><Text style={s.legendText}>{title}</Text></View>)}</View>
     <View style={[s.tableCountRow, isMobile && s.tableCountRowMobile]}>{([['Blank', counts.blank], ['Running', counts.running], ['Printed', counts.printed], ['Paid', counts.paid], ['KOT', counts.kot]] as const).map(([label, count]) => <View key={label} style={s.tableCount}><Text style={s.tableCountValue}>{String(count).padStart(2, '0')}</Text><Text style={s.tableCountLabel}>{label.toUpperCase()}</Text></View>)}</View>
     {floors.map((floor) => <View key={floor.name} style={s.floorSection}><View style={s.floorHeading}><Text style={s.floorSectionName}>{floor.name}</Text><Text style={s.floorSectionRange}>{floor.range}</Text></View><View style={s.tableGrid}>{floor.tables.map((tableNo) => {
