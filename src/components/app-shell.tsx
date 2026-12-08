@@ -1,0 +1,149 @@
+import { Link, Stack, usePathname, type Href } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { navigationItems } from '@/constants/navigation';
+import { Colors, Fonts, Layout } from '@/constants/theme';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { AppText as Text } from '@/components/ui/app-text';
+
+const headerLinks = [
+  { label: 'Add restaurant', href: '/restaurant', icon: 'storefront', iosIcon: 'building.2.fill' },
+  { label: 'Add kitchen', href: '/kitchens', icon: 'countertops', iosIcon: 'flame.fill' },
+  { label: 'Entity management', href: '/management', icon: 'account_tree', iosIcon: 'person.3.fill' },
+] as const;
+
+function AppIcon({ name, iosName, color, size = 20 }: { name: string; iosName: string; color: string; size?: number }) {
+  return <SymbolView name={{ ios: iosName, android: name, web: name } as SymbolViewProps['name']} tintColor={color} size={size} />;
+}
+
+function NavItem({ item, active, compact = false, collapsed = false, onNavigate }: { item: (typeof navigationItems)[number]; active: boolean; compact?: boolean; collapsed?: boolean; onNavigate?: () => void }) {
+  return (
+    <Link href={item.href as Href} asChild>
+      <Pressable accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: active }} onPress={onNavigate} style={({ pressed }) => StyleSheet.flatten([
+        compact ? styles.mobileNavItem : styles.navItem,
+        collapsed && styles.navItemCollapsed,
+        active && (compact ? styles.mobileNavActive : styles.navActive),
+        pressed && styles.pressed,
+      ])}>
+        <View style={[styles.navContent, compact && styles.navContentMobile, collapsed && styles.navContentCollapsed]}>
+          <AppIcon name={item.icon} iosName={item.iosIcon} color={active ? Colors.brand : Colors.sidebarMuted} size={compact ? 19 : 20} />
+          {!collapsed && <Text style={[compact ? styles.mobileNavLabel : styles.navLabel, active && (compact ? styles.mobileNavLabelActive : styles.navLabelActive)]}>{compact ? item.label.split(' ')[0] : item.label}</Text>}
+        </View>
+        {active && !compact && !collapsed && <View style={styles.navAccent} />}
+      </Pressable>
+    </Link>
+  );
+}
+
+export function AppShell() {
+  const { isMobile, isCompact } = useBreakpoint();
+  const pathname = usePathname();
+  const [search, setSearch] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null);
+  const activeItem = navigationItems.find((item) => item.href === pathname) ?? navigationItems[0];
+  const sidebarCollapsed = sidebarOverride ?? isCompact;
+  const moreItems = navigationItems.slice(4);
+  const moreIsActive = moreItems.some((item) => item.href === pathname);
+
+  return (
+    <SafeAreaView style={styles.safe} edges={isMobile ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}>
+      <View style={styles.app}>
+        {!isMobile && (
+          <View style={[styles.sidebar, sidebarCollapsed && styles.sidebarCompact]}>
+            <View style={[styles.brandHeader, sidebarCollapsed && styles.brandHeaderCompact]}>
+              <Link href="/" asChild>
+                <Pressable style={StyleSheet.flatten([styles.brand, sidebarCollapsed && styles.brandCompact])} accessibilityRole="button">
+                  <View style={styles.brandMark}><Text style={styles.brandMarkText}>B</Text></View>
+                  {!sidebarCollapsed && <View><Text style={styles.brandName}>Bistroly</Text><Text style={styles.brandCaption}>RESTAURANT POS</Text></View>}
+                </Pressable>
+              </Link>
+              <Pressable accessibilityRole="button" accessibilityLabel={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onPress={() => setSidebarOverride(!sidebarCollapsed)} style={styles.collapseButton}>
+                <AppIcon name={sidebarCollapsed ? 'left_panel_open' : 'left_panel_close'} iosName={sidebarCollapsed ? 'sidebar.right' : 'sidebar.left'} color={Colors.sidebarMuted} size={17} />
+              </Pressable>
+            </View>
+            <View style={[styles.restaurantPicker, sidebarCollapsed && styles.restaurantPickerCompact]}>
+              <View style={styles.restaurantIcon}><AppIcon name="storefront" iosName="building.2.fill" color={Colors.accent} size={18} /></View>
+              {!sidebarCollapsed && <View style={styles.restaurantCopy}><Text style={styles.restaurantName}>All restaurants</Text><Text style={styles.restaurantLocation}>The Golden Fork · Bengaluru</Text></View>}
+              {!sidebarCollapsed && <AppIcon name="expand_more" iosName="chevron.down" color={Colors.sidebarMuted} size={17} />}
+            </View>
+            {!sidebarCollapsed && <Text style={styles.navHeading}>WORKSPACE</Text>}
+            <ScrollView style={styles.navScroll} showsVerticalScrollIndicator={false} contentContainerStyle={styles.navList}>
+              {navigationItems.map((item) => <NavItem key={item.href} item={item} active={activeItem.href === item.href} collapsed={sidebarCollapsed} />)}
+            </ScrollView>
+            <View style={[styles.sidebarFooter, sidebarCollapsed && styles.sidebarFooterCompact]}>
+              <View style={styles.helpIcon}><AppIcon name="help" iosName="questionmark" color={Colors.accent} size={18} /></View>
+              {!sidebarCollapsed && <View><Text style={styles.helpTitle}>Need a hand?</Text><Text style={styles.helpSubtitle}>Visit our help center</Text></View>}
+              {!sidebarCollapsed && <AppIcon name="arrow_forward" iosName="arrow.up.right" color={Colors.sidebarMuted} size={16} />}
+            </View>
+            <View style={[styles.profile, sidebarCollapsed && styles.profileCompact]}>
+              <View style={styles.avatar}><Text style={styles.avatarText}>AS</Text></View>
+              {!sidebarCollapsed && <View style={styles.profileCopy}><Text style={styles.profileName}>Ananya Shah</Text><Text style={styles.profileRole}>Restaurant owner</Text></View>}
+              {!sidebarCollapsed && <AppIcon name="more_horiz" iosName="ellipsis" color={Colors.sidebarMuted} size={18} />}
+            </View>
+          </View>
+        )}
+
+        <View style={styles.main}>
+          <View style={[styles.topbar, isCompact && styles.topbarCompact]}>
+            {isMobile ? (
+              <View style={styles.mobileBrand}><View style={styles.brandMarkSmall}><Text style={styles.brandMarkSmallText}>B</Text></View><Text style={styles.brandNameMobile}>Bistroly</Text></View>
+            ) : (
+              <View style={styles.breadcrumb}><Text style={styles.breadcrumbMuted}>Workspace</Text><Text style={styles.breadcrumbSlash}>/</Text><Text style={styles.breadcrumbCurrent}>{activeItem.label}</Text></View>
+            )}
+            <View style={styles.topActions}>
+              {!isCompact && <View style={styles.searchBox}><AppIcon name="search" iosName="magnifyingglass" color={Colors.muted} size={18} /><TextInput value={search} onChangeText={setSearch} placeholder="Search anything..." placeholderTextColor={Colors.muted} style={styles.searchInput} returnKeyType="search" /></View>}
+              {!isCompact && headerLinks.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityLabel={item.label} style={({ pressed }) => StyleSheet.flatten([styles.headerLink, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={Colors.brand} size={18} /><Text style={styles.headerLinkText}>{item.label}</Text></Pressable></Link>)}
+              {isCompact && !isMobile && headerLinks.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityLabel={item.label} style={({ pressed }) => StyleSheet.flatten([styles.headerIconLink, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={Colors.brand} size={18} /></Pressable></Link>)}
+              {isMobile && <Link href={'/order-creation' as Href} asChild><Pressable accessibilityRole="button" style={({ pressed }) => StyleSheet.flatten([styles.mobileNewOrder, pressed && styles.pressed])}><AppIcon name="add" iosName="plus" color={Colors.surface} size={16} /><Text style={styles.mobileNewOrderText}>New order</Text></Pressable></Link>}
+              <Pressable accessibilityLabel="Notifications" style={styles.iconButton}><AppIcon name="notifications_none" iosName="bell" color={Colors.ink} size={20} /><View style={styles.notificationDot} /></Pressable>
+              {isMobile && <View style={styles.avatarMobile}><Text style={styles.avatarText}>AS</Text></View>}
+              {!isMobile && <Link href={'/order-creation' as Href} asChild><Pressable style={({ pressed }) => StyleSheet.flatten([styles.addButton, pressed && styles.pressed])}><AppIcon name="add" iosName="plus" color={Colors.surface} size={19} /><Text style={styles.addButtonText}>New order</Text></Pressable></Link>}
+            </View>
+          </View>
+          <View style={styles.routeArea}><Stack screenOptions={{ headerShown: false, animation: 'fade' }} /></View>
+          {isMobile && <View style={styles.mobileNavWrap}>
+            {moreOpen && <ScrollView style={styles.moreMenu} showsVerticalScrollIndicator={false}>{moreItems.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityState={{ selected: pathname === item.href }} onPress={() => setMoreOpen(false)} style={({ pressed }) => StyleSheet.flatten([styles.moreMenuItem, pathname === item.href && styles.moreMenuItemActive, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={pathname === item.href ? Colors.brand : Colors.muted} size={18} /><Text style={[styles.moreMenuLabel, pathname === item.href && styles.moreMenuLabelActive]}>{item.label}</Text></Pressable></Link>)}</ScrollView>}
+            <View style={styles.mobileNav}>
+              {navigationItems.slice(0, 4).map((item) => <NavItem key={item.href} compact item={item} active={activeItem.href === item.href} />)}
+              <Pressable accessibilityRole="button" accessibilityLabel="More navigation" accessibilityState={{ selected: moreIsActive || moreOpen }} onPress={() => setMoreOpen((open) => !open)} style={[styles.mobileNavItem, (moreIsActive || moreOpen) && styles.mobileNavActive]}>
+                <AppIcon name="more_horiz" iosName="ellipsis" color={moreIsActive || moreOpen ? Colors.brand : Colors.muted} size={19} /><Text style={[styles.mobileNavLabel, (moreIsActive || moreOpen) && styles.mobileNavLabelActive]}>More</Text>
+              </Pressable>
+            </View>
+          </View>}
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.canvas }, app: { flex: 1, flexDirection: 'row', backgroundColor: Colors.canvas },
+  sidebar: { width: Layout.sidebarWidth, backgroundColor: Colors.sidebar, paddingHorizontal: 18, paddingTop: 23, paddingBottom: 16 }, sidebarCompact: { width: Layout.compactSidebarWidth, paddingHorizontal: 9, paddingTop: 16 },
+  brandHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 27 }, brandHeaderCompact: { flexDirection: 'column', marginBottom: 18 }, collapseButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#1B2A47' },
+  brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 6 }, brandCompact: { flex: 0, justifyContent: 'center', paddingHorizontal: 0 },
+  brandMark: { width: 39, height: 39, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.accent },
+  brandMarkText: { color: Colors.sidebar, fontSize: 24, fontWeight: '900' }, brandName: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: 0.2 },
+  brandCaption: { color: Colors.sidebarMuted, fontSize: 10, letterSpacing: 1.5, fontWeight: '700', marginTop: 2 },
+  restaurantPicker: { minHeight: 62, borderRadius: 13, borderWidth: 1, borderColor: '#34405A', backgroundColor: '#1B2A47', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 30 }, restaurantPickerCompact: { minHeight: 48, paddingHorizontal: 0, justifyContent: 'center', marginBottom: 18 },
+  restaurantIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2A3854' }, restaurantCopy: { flex: 1 },
+  restaurantName: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' }, restaurantLocation: { color: Colors.sidebarMuted, fontSize: 12, marginTop: 4 },
+  navHeading: { color: '#A8B5CA', fontSize: 11, letterSpacing: 1.2, fontWeight: '700', paddingLeft: 11, marginBottom: 10 }, navScroll: { flex: 1, minHeight: 0 }, navList: { gap: 9, paddingBottom: 12 },
+  navItem: { width: '100%', alignSelf: 'stretch', minHeight: 45, borderRadius: 10, flexDirection: 'row', flexWrap: 'nowrap', justifyContent: 'flex-start', alignItems: 'center', paddingHorizontal: 12, position: 'relative' }, navItemCollapsed: { justifyContent: 'center', paddingHorizontal: 0 }, navActive: { backgroundColor: '#263A5E' }, navAccent: { position: 'absolute', left: 0, top: 13, height: 19, width: 3, borderRadius: 2, backgroundColor: Colors.accent },
+  navContent: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 13 }, navContentMobile: { flex: 0, flexDirection: 'column', justifyContent: 'center', gap: 3 }, navContentCollapsed: { flex: 0, justifyContent: 'center', gap: 0 },
+  navLabel: { flex: 1, flexShrink: 1, color: '#C0CADD', fontSize: 15, lineHeight: 21, fontWeight: '500' }, navLabelActive: { color: '#FFFFFF', fontWeight: '700' },
+  sidebarFooter: { marginTop: 10, marginBottom: 15, backgroundColor: '#1B2A47', borderColor: '#34405A', borderWidth: 1, borderRadius: 12, minHeight: 65, paddingHorizontal: 10, alignItems: 'center', flexDirection: 'row', gap: 9 }, sidebarFooterCompact: { justifyContent: 'center', paddingHorizontal: 0 },
+  helpIcon: { width: 34, height: 34, backgroundColor: '#2B3954', borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, helpTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' }, helpSubtitle: { color: Colors.sidebarMuted, fontSize: 12, marginTop: 4 },
+  profile: { borderTopColor: '#34405A', borderTopWidth: 1, paddingTop: 15, flexDirection: 'row', alignItems: 'center', gap: 10 }, profileCompact: { justifyContent: 'center', paddingTop: 12 }, avatar: { width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3D5B0' }, avatarText: { color: '#704C2C', fontSize: 12, fontWeight: '800' }, profileCopy: { flex: 1 }, profileName: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' }, profileRole: { color: Colors.sidebarMuted, fontSize: 12, marginTop: 3 },
+  main: { flex: 1, minWidth: 0 }, topbar: { minHeight: 70, backgroundColor: Colors.surface, borderBottomWidth: 1, borderBottomColor: Colors.border, paddingHorizontal: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, topbarCompact: { paddingHorizontal: 14, gap: 7 },
+  breadcrumb: { flexDirection: 'row', alignItems: 'center', gap: 10 }, breadcrumbMuted: { color: Colors.muted, fontSize: 14 }, breadcrumbSlash: { color: '#B5BECD', fontSize: 14 }, breadcrumbCurrent: { color: Colors.ink, fontSize: 14, fontWeight: '700' }, topActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchBox: { height: 41, width: 205, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, gap: 8, marginRight: 4 }, searchInput: { flex: 1, color: Colors.ink, fontSize: 14, fontFamily: Fonts.sans, paddingVertical: 0 },
+  iconButton: { width: 39, height: 39, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center', position: 'relative' }, notificationDot: { position: 'absolute', right: 9, top: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: Colors.red, borderWidth: 1, borderColor: Colors.surface },
+  headerLink: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 6 }, headerLinkText: { color: Colors.ink, fontSize: 12, fontWeight: '700' }, headerIconLink: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
+  addButton: { height: 42, borderRadius: 10, paddingHorizontal: 14, backgroundColor: Colors.brand, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, addButtonText: { color: Colors.surface, fontSize: 13, fontWeight: '700' }, pressed: { opacity: 0.75 },
+  routeArea: { flex: 1 }, mobileBrand: { flexDirection: 'row', alignItems: 'center', gap: 8 }, brandMarkSmall: { width: 31, height: 31, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.accent }, brandMarkSmallText: { color: Colors.sidebar, fontSize: 19, fontWeight: '900' }, brandNameMobile: { color: Colors.ink, fontSize: 18, fontWeight: '800' }, avatarMobile: { width: 31, height: 31, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3D5B0' },
+  mobileNewOrder: { height: 35, paddingHorizontal: 9, borderRadius: 9, backgroundColor: Colors.brand, flexDirection: 'row', alignItems: 'center', gap: 3 }, mobileNewOrderText: { color: Colors.surface, fontSize: 11, fontWeight: '700' }, mobileNavWrap: { position: 'relative', zIndex: 2 }, mobileNav: { minHeight: 63, paddingHorizontal: 7, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }, mobileNavItem: { minWidth: 55, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10, paddingHorizontal: 6 }, mobileNavActive: { backgroundColor: Colors.brandSoft }, mobileNavLabel: { fontSize: 11, color: Colors.muted, fontWeight: '600' }, mobileNavLabelActive: { color: Colors.brand, fontWeight: '800' }, moreMenu: { position: 'absolute', bottom: 69, right: 12, width: 235, height: 368, maxHeight: 390, padding: 8, backgroundColor: Colors.surface, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, shadowColor: '#10203A', shadowOpacity: 0.14, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }, moreMenuItem: { minHeight: 43, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 10, borderRadius: 9 }, moreMenuItemActive: { backgroundColor: Colors.brandSoft }, moreMenuLabel: { color: Colors.ink, fontSize: 13, fontWeight: '600' }, moreMenuLabelActive: { color: Colors.brand, fontWeight: '800' },
+});
