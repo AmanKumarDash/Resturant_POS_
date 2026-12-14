@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Resturant_POS_",
+    "name": "SMAKET SOLUTIONS",
     "slug": "Resturant_POS_",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.aman8109.Resturant_POS_"
     },
     "web": {
       "output": "server",
@@ -28,15 +29,25 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#222660",
+          "image": "./assets/images/smaket-logo.png",
+          "imageWidth": 200
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "71fb8443-7a56-4797-92bf-08e231280d14"
+      }
     }
   }
 }

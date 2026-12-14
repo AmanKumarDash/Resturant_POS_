@@ -22,8 +22,8 @@ export function LoginScreen() {
   return <ScrollView style={styles.scroll} contentContainerStyle={[styles.page, isMobile && styles.pageMobile]} keyboardShouldPersistTaps="handled">
     <View style={[styles.layout, isMobile && styles.layoutMobile]}>
       <View style={styles.brandPanel}>
-        <View style={styles.brandMark}><Text style={styles.brandMarkText}>B</Text></View>
-        <Text style={styles.brandName}>Bistroly</Text>
+        <View style={styles.brandMark}><Text style={styles.brandMarkText}>S</Text></View>
+        <Text style={styles.brandName}>SMAKET SOLUTIONS</Text>
         <Text style={styles.brandCaption}>RESTAURANT POS</Text>
         <View style={styles.brandRule} />
         <Text style={styles.brandTitle}>One restaurant.{ '\n' }Three focused workflows.</Text>
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   brandPanel: { flex: 0.82, minWidth: 275, padding: 34, backgroundColor: Colors.sidebar },
   brandMark: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: Colors.accent },
   brandMarkText: { color: Colors.sidebar, fontSize: 25, fontWeight: '900' },
-  brandName: { marginTop: 19, color: '#FFFFFF', fontSize: 25, fontWeight: '800' },
+  brandName: { marginTop: 19, color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
   brandCaption: { marginTop: 3, color: Colors.sidebarMuted, fontSize: 9, letterSpacing: 2, fontWeight: '700' },
   brandRule: { width: 44, height: 3, marginTop: 25, borderRadius: 2, backgroundColor: Colors.accent },
   brandTitle: { marginTop: 19, color: '#FFFFFF', fontSize: 25, lineHeight: 32, fontWeight: '800' },

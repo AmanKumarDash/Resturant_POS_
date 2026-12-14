@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { canAccessRoute, homeForRole, useAuth } from '@/components/auth-state';
 import { LoginScreen } from '@/components/login-screen';
+import { BrandSplashScreen } from '@/components/brand-splash-screen';
 import { usePosFlow } from '@/components/pos-flow-state';
 import { navigationItems } from '@/constants/navigation';
 import { Colors, Fonts, Layout } from '@/constants/theme';
@@ -67,6 +68,7 @@ export function AppShell() {
   const [search, setSearch] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null);
+  const [showSplash, setShowSplash] = useState(true);
   const roleNavigation: NavEntry[] = user ? user.role === 'waiter' ? waiterNavigation : navigationItems.filter((item) => canAccessRoute(user.role, item.href)) : [];
   const activeItem = roleNavigation.find((item) => item.href === pathname) ?? roleNavigation[0] ?? navigationItems[0];
   const sidebarCollapsed = sidebarOverride ?? isCompact;
@@ -78,10 +80,25 @@ export function AppShell() {
   };
 
   useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 1800);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     if (user && !canAccessRoute(user.role, pathname)) router.replace(homeForRole(user.role) as Href);
   }, [pathname, router, user]);
 
-  if (!user) return <LoginScreen />;
+  if (!user) {
+    if (!showSplash) return <LoginScreen />;
+    return (
+      <View style={styles.loginSplashContainer}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.hiddenLogin}>
+          <LoginScreen />
+        </View>
+        <BrandSplashScreen />
+      </View>
+    );
+  }
   if (!canAccessRoute(user.role, pathname)) return null;
 
   return (
@@ -92,8 +109,8 @@ export function AppShell() {
             <View style={[styles.brandHeader, sidebarCollapsed && styles.brandHeaderCompact]}>
               <Link href="/" asChild>
                 <Pressable style={StyleSheet.flatten([styles.brand, sidebarCollapsed && styles.brandCompact])} accessibilityRole="button">
-                  <View style={styles.brandMark}><Text style={styles.brandMarkText}>B</Text></View>
-                  {!sidebarCollapsed && <View><Text style={styles.brandName}>Bistroly</Text><Text style={styles.brandCaption}>RESTAURANT POS</Text></View>}
+                  <View style={styles.brandMark}><Text style={styles.brandMarkText}>S</Text></View>
+                  {!sidebarCollapsed && <View><Text style={styles.brandName}>SMAKET SOLUTIONS</Text><Text style={styles.brandCaption}>RESTAURANT POS</Text></View>}
                 </Pressable>
               </Link>
               <Pressable accessibilityRole="button" accessibilityLabel={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onPress={() => setSidebarOverride(!sidebarCollapsed)} style={styles.collapseButton}>
@@ -127,7 +144,7 @@ export function AppShell() {
         <View style={styles.main}>
           <View style={[styles.topbar, isCompact && styles.topbarCompact]}>
             {isMobile ? (
-              <View style={styles.mobileBrand}><View style={styles.brandMarkSmall}><Text style={styles.brandMarkSmallText}>B</Text></View><Text style={styles.brandNameMobile}>Bistroly</Text></View>
+              <View style={styles.mobileBrand}><View style={styles.brandMarkSmall}><Text style={styles.brandMarkSmallText}>S</Text></View><Text numberOfLines={1} style={styles.brandNameMobile}>SMAKET SOLUTIONS</Text></View>
             ) : (
               <View style={styles.breadcrumb}><Text style={styles.breadcrumbMuted}>Workspace</Text><Text style={styles.breadcrumbSlash}>/</Text><Text style={styles.breadcrumbCurrent}>{activeItem.label}</Text></View>
             )}
@@ -160,12 +177,13 @@ export function AppShell() {
 }
 
 const styles = StyleSheet.create({
+  loginSplashContainer: { flex: 1, position: 'relative' }, hiddenLogin: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.canvas }, app: { flex: 1, flexDirection: 'row', backgroundColor: Colors.canvas },
   sidebar: { width: Layout.sidebarWidth, backgroundColor: Colors.sidebar, paddingHorizontal: 18, paddingTop: 23, paddingBottom: 16 }, sidebarCompact: { width: Layout.compactSidebarWidth, paddingHorizontal: 9, paddingTop: 16 },
   brandHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 27 }, brandHeaderCompact: { flexDirection: 'column', marginBottom: 18 }, collapseButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#1B2A47' },
   brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 6 }, brandCompact: { flex: 0, justifyContent: 'center', paddingHorizontal: 0 },
   brandMark: { width: 39, height: 39, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.accent },
-  brandMarkText: { color: Colors.sidebar, fontSize: 24, fontWeight: '900' }, brandName: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: 0.2 },
+  brandMarkText: { color: Colors.sidebar, fontSize: 24, fontWeight: '900' }, brandName: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', letterSpacing: 0.2 },
   brandCaption: { color: Colors.sidebarMuted, fontSize: 10, letterSpacing: 1.5, fontWeight: '700', marginTop: 2 },
   restaurantPicker: { minHeight: 62, borderRadius: 13, borderWidth: 1, borderColor: '#34405A', backgroundColor: '#1B2A47', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 30 }, restaurantPickerCompact: { minHeight: 48, paddingHorizontal: 0, justifyContent: 'center', marginBottom: 18 },
   restaurantIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2A3854' }, restaurantCopy: { flex: 1 },
@@ -184,6 +202,6 @@ const styles = StyleSheet.create({
   iconButton: { width: 39, height: 39, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center', position: 'relative' }, notificationDot: { position: 'absolute', right: 9, top: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: Colors.red, borderWidth: 1, borderColor: Colors.surface },
   headerLink: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 6 }, headerLinkText: { color: Colors.ink, fontSize: 12, fontWeight: '700' }, headerIconLink: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9 }, serviceHeaderButton: { minHeight: 35, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 7, backgroundColor: Colors.brandSoft }, serviceHeaderText: { color: Colors.brand, fontSize: 10, fontWeight: '800' }, waiterServiceBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', minHeight: 42, backgroundColor: Colors.surface, borderBottomWidth: 1, borderBottomColor: Colors.border }, waiterServiceItem: { paddingHorizontal: 8, paddingVertical: 8 }, waiterServiceActive: { borderBottomWidth: 2, borderBottomColor: Colors.brand }, waiterServiceText: { color: Colors.muted, fontSize: 10, fontWeight: '700' }, waiterServiceTextActive: { color: Colors.brand },
   addButton: { height: 42, borderRadius: 10, paddingHorizontal: 14, backgroundColor: Colors.brand, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, addButtonText: { color: Colors.surface, fontSize: 13, fontWeight: '700' }, pressed: { opacity: 0.75 },
-  routeArea: { flex: 1 }, mobileBrand: { flexDirection: 'row', alignItems: 'center', gap: 8 }, brandMarkSmall: { width: 31, height: 31, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.accent }, brandMarkSmallText: { color: Colors.sidebar, fontSize: 19, fontWeight: '900' }, brandNameMobile: { color: Colors.ink, fontSize: 18, fontWeight: '800' }, avatarMobile: { width: 31, height: 31, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3D5B0' },
+  routeArea: { flex: 1 }, mobileBrand: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 7 }, brandMarkSmall: { width: 31, height: 31, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.accent }, brandMarkSmallText: { color: Colors.sidebar, fontSize: 19, fontWeight: '900' }, brandNameMobile: { flexShrink: 1, color: Colors.ink, fontSize: 11, fontWeight: '800' }, avatarMobile: { width: 31, height: 31, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3D5B0' },
   mobileNewOrder: { height: 35, paddingHorizontal: 9, borderRadius: 9, backgroundColor: Colors.brand, flexDirection: 'row', alignItems: 'center', gap: 3 }, mobileNewOrderText: { color: Colors.surface, fontSize: 11, fontWeight: '700' }, mobileNavWrap: { position: 'relative', zIndex: 2 }, mobileNav: { minHeight: 63, paddingHorizontal: 7, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }, mobileNavItem: { minWidth: 55, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10, paddingHorizontal: 6 }, mobileNavActive: { backgroundColor: Colors.brandSoft }, mobileNavLabel: { fontSize: 11, color: Colors.muted, fontWeight: '600' }, mobileNavLabelActive: { color: Colors.brand, fontWeight: '800' }, moreMenu: { position: 'absolute', bottom: 69, right: 12, width: 235, height: 368, maxHeight: 390, padding: 8, backgroundColor: Colors.surface, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, shadowColor: '#10203A', shadowOpacity: 0.14, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }, moreMenuItem: { minHeight: 43, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 10, borderRadius: 9 }, moreMenuItemActive: { backgroundColor: Colors.brandSoft }, moreMenuLabel: { color: Colors.ink, fontSize: 13, fontWeight: '600' }, moreMenuLabelActive: { color: Colors.brand, fontWeight: '800' },
 });
