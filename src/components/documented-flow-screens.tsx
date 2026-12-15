@@ -6,36 +6,35 @@ import { Pressable, ScrollView as NativeScrollView, StyleSheet, TextInput, View 
 import { AppText as Text } from '@/components/ui/app-text';
 import { Colors } from '@/constants/theme';
 import { orderTotals, usePosFlow, type OrderType, type PaymentMode, type PosOrder, type TableStatus } from '@/components/pos-flow-state';
+import { useRestaurantSetup, type RestaurantFloor } from '@/components/restaurant-setup-state';
 import { useAuth } from '@/components/auth-state';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 
 type Screen = 'tables' | 'table-management' | 'table-status' | 'new-order' | 'order-creation' | 'kot-processing' | 'kot-generation' | 'kot-view' | 'orders' | 'billing' | 'order-settlement' | 'payment-complete' | 'online-orders' | 'kds';
 type MenuItem = { name: string; category: string; price: number; vegetarian?: boolean };
 
-const floors = [
-  { name: 'Ground Floor', range: 'Tables 1–10', tables: Array.from({ length: 10 }, (_, i) => i + 1) },
-  { name: 'Basement', range: 'Tables 11–20', tables: Array.from({ length: 10 }, (_, i) => i + 11) },
-  { name: 'Party Hall', range: 'Hall 1 & Hall 2', tables: [21, 22] },
-];
-const categories = ['Popular', 'Appetizers', 'Soup', 'Starter', 'Salad', 'Punjabi', 'South Indian', 'Seafood', 'Gujarati'];
-const menu: MenuItem[] = [
-  { name: 'Paneer Tikka', category: 'Popular', price: 190 }, { name: 'Bhel', category: 'Popular', price: 90 }, { name: 'Veg Sandwich', category: 'Popular', price: 80 },
-  { name: 'Pulav', category: 'Appetizers', price: 150 }, { name: 'Garlic Toast', category: 'Appetizers', price: 75 }, { name: 'Chana Puri', category: 'Appetizers', price: 180 },
-  { name: 'Tomato Soup', category: 'Soup', price: 120 }, { name: 'Paneer Tikka', category: 'Starter', price: 190 }, { name: 'Garden Salad', category: 'Salad', price: 140 },
-  { name: 'Dum Aloo', category: 'Punjabi', price: 160 }, { name: 'Balti Paneer', category: 'Punjabi', price: 190 }, { name: 'Masala Dosa', category: 'South Indian', price: 160 },
-  { name: 'Prawn Curry', category: 'Seafood', price: 320 }, { name: 'Dhokla', category: 'Gujarati', price: 100 },
-];
 const modes: PaymentMode[] = ['Cash', 'Card', 'Due', 'Other', 'Part'];
 const money = (value: number) => `₹ ${value.toLocaleString('en-IN')}`;
-const tableTitle = (table: number) => table > 20 ? `Hall ${table - 20}` : `Table ${table}`;
+const tableTitle = (table: number) => table > 22 ? `Table ${table}` : table > 20 ? `Hall ${table - 20}` : `Table ${table}`;
+const floorRange = (floor: RestaurantFloor) => {
+  const tableNumbers = floor.tables.map((table) => table.number);
+  if (!tableNumbers.length) return 'No tables yet';
+  return `Tables ${Math.min(...tableNumbers)}–${Math.max(...tableNumbers)}`;
+};
 
 function View({ children, ...props }: ComponentProps<typeof NativeView>) {
-  const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
+  const safeChildren = Children.map(children, (child) => {
+    if (typeof child !== 'string') return child;
+    return child.trim() ? <Text>{child}</Text> : null;
+  });
   return <NativeView {...props}>{safeChildren}</NativeView>;
 }
 
 function ScrollView({ children, ...props }: ComponentProps<typeof NativeScrollView>) {
-  const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
+  const safeChildren = Children.map(children, (child) => {
+    if (typeof child !== 'string') return child;
+    return child.trim() ? <Text>{child}</Text> : null;
+  });
   return <NativeScrollView {...props}>{safeChildren}</NativeScrollView>;
 }
 
@@ -78,10 +77,12 @@ function TableManagementScreen({ statusOnly = false, completed = false }: { stat
   const router = useRouter();
   const clock = useClock();
   const { user } = useAuth();
+  const { floors } = useRestaurantSetup();
   const { orders, tableStatuses, startOrder, newOrder, selectOrder, selectedTable, lastCompletedOrder, notice, clearNotice } = usePosFlow();
   const [billSearch, setBillSearch] = useState('');
-  const [selectedArea, setSelectedArea] = useState(floors[0].name);
-  const visibleFloors = floors.filter((floor) => floor.name === selectedArea);
+  const [selectedArea, setSelectedArea] = useState(floors[0]?.id ?? '');
+  const activeFloor = floors.find((floor) => floor.id === selectedArea) ?? floors[0];
+  const visibleFloors = activeFloor ? [activeFloor] : [];
   const activeOrder = (tableNo: number) => orders.find((order) => order.tableNo === tableNo && !['paid', 'cancelled'].includes(order.status));
   const getTableStatus = (tableNo: number): TableStatus => {
     const order = activeOrder(tableNo);
@@ -90,7 +91,7 @@ function TableManagementScreen({ statusOnly = false, completed = false }: { stat
     if (order?.status === 'running' || order?.status === 'ready') return order.status === 'running' && order.kotNo ? 'kot' : 'running';
     return tableStatuses[tableNo] ?? 'blank';
   };
-  const counts = floors.flatMap((item) => item.tables.map(getTableStatus)).reduce((value, status) => ({ ...value, [status]: value[status] + 1 }), { blank: 0, running: 0, kot: 0, printed: 0, paid: 0 });
+  const counts = floors.flatMap((floor) => floor.tables.map((table) => getTableStatus(table.number))).reduce((value, status) => ({ ...value, [status]: value[status] + 1 }), { blank: 0, running: 0, kot: 0, printed: 0, paid: 0 });
   const openTable = (tableNo: number) => {
     const order = activeOrder(tableNo);
     if (user?.role === 'waiter') {
@@ -110,18 +111,19 @@ function TableManagementScreen({ statusOnly = false, completed = false }: { stat
   return <ScreenFrame eyebrow={statusOnly ? 'TABLE STATUS MANAGEMENT' : completed ? 'PAYMENT COMPLETE' : 'TABLE VIEW & MANAGEMENT'} title={statusOnly ? 'Table status' : 'Table view'} description={statusOnly ? 'Open a running order, review its bill or choose a blank table to start service.' : 'View each floor, check availability and manage reservations and active orders.'}>
     {completed && lastCompletedOrder && <View style={s.paymentBanner}><View style={s.paymentBannerIcon}><Text style={s.paymentBannerCheck}>✓</Text></View><View style={s.paymentBannerCopy}><Text style={s.paymentBannerTitle}>Payment complete · {tableTitle(lastCompletedOrder.tableNo ?? 0)} released</Text><Text style={s.paymentBannerText}>{lastCompletedOrder.id} settled for {money(orderTotals(lastCompletedOrder).total)}. The table is now blank and available.</Text></View><Button label="Dismiss" small secondary onPress={clearNotice} /></View>}
     {!completed && notice.length > 0 && <Notice text={notice} success={notice.toLowerCase().includes('complete')} />}
-    <View style={s.areaSelector}><Text style={s.areaLabel}>AREA</Text><View style={s.floorTabs}>{floors.map((floor) => <Pressable key={floor.name} onPress={() => setSelectedArea(floor.name)} style={[s.floorTab, selectedArea === floor.name && s.floorTabActive]}><Text style={[s.floorTabTitle, selectedArea === floor.name && s.floorTabTitleActive]}>{floor.name}</Text><Text style={s.floorTabRange}>{floor.range}</Text></Pressable>)}</View></View>
-    {user?.role !== 'waiter' && <View style={[s.tableToolbar, isMobile && s.tableToolbarMobile]}><View style={s.actionRow}><Button label="＋ New Order" onPress={() => { newOrder(selectedTable, 'Dine In'); router.push('/order-creation' as Href); }} /><View style={s.billNo}><TextInput value={billSearch} onChangeText={setBillSearch} onSubmitEditing={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} placeholder="Bill No." placeholderTextColor={Colors.muted} style={s.billNoInput} /><Button label="⌕" small secondary onPress={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} /></View></View><View style={s.actionRow}><Button label="Delivery" onPress={() => { newOrder(null, 'Delivery'); router.push('/order-creation' as Href); }} /><Button label="Pick Up" onPress={() => { newOrder(null, 'Pick Up'); router.push('/order-creation' as Href); }} /><Button label="＋ Add Table" secondary onPress={() => router.push('/configuration' as Href)} /></View></View>}
+    <View style={s.areaSelector}><Text style={s.areaLabel}>AREA</Text><View style={s.floorTabs}>{floors.map((floor) => <Pressable key={floor.id} onPress={() => setSelectedArea(floor.id)} style={[s.floorTab, activeFloor?.id === floor.id && s.floorTabActive]}><Text style={[s.floorTabTitle, activeFloor?.id === floor.id && s.floorTabTitleActive]}>{floor.name}</Text><Text style={s.floorTabRange}>{floorRange(floor)}</Text></Pressable>)}</View></View>
+    {user?.role !== 'waiter' && <View style={[s.tableToolbar, isMobile && s.tableToolbarMobile]}><View style={s.actionRow}><Button label="＋ New Order" onPress={() => { newOrder(selectedTable, 'Dine In'); router.push('/order-creation' as Href); }} /><View style={s.billNo}><TextInput value={billSearch} onChangeText={setBillSearch} onSubmitEditing={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} placeholder="Bill No." placeholderTextColor={Colors.muted} style={s.billNoInput} /><Button label="⌕" small secondary onPress={() => { const order = orders.find((item) => item.id.toLowerCase().includes(billSearch.toLowerCase())); if (order) { selectOrder(order.id); router.push('/order-settlement' as Href); } }} /></View></View><View style={s.actionRow}><Button label="Delivery" onPress={() => { newOrder(null, 'Delivery'); router.push('/order-creation' as Href); }} /><Button label="Pick Up" onPress={() => { newOrder(null, 'Pick Up'); router.push('/order-creation' as Href); }} /><Button label="＋ Add Table" secondary onPress={() => router.push('/menu-setup' as Href)} /></View></View>}
     {user?.role !== 'waiter' && <View style={s.tableOptions}><View style={s.actionRow}><Button label="＋ Table Reservation" secondary onPress={() => router.push('/management' as Href)} /><Button label="＋ Contactless" secondary onPress={() => router.push('/configuration' as Href)} /></View><View style={s.actionRow}><Button label="Move KOT / Items" secondary onPress={() => router.push('/kot-view' as Href)} /></View></View>}
     <View style={s.legendWrap}>{([['blank', 'Blank Table'], ['running', 'Running Table'], ['printed', 'Printed Table'], ['paid', 'Paid Table'], ['kot', 'Running KOT Table']] as [TableStatus, string][]).map(([key, title]) => <View key={key} style={s.legend}><View style={[s.legendCircle, s[`table_${key}`]]} /><Text style={s.legendText}>{title}</Text></View>)}</View>
     <View style={[s.tableCountRow, isMobile && s.tableCountRowMobile]}>{([['Blank', counts.blank], ['Running', counts.running], ['Printed', counts.printed], ['Paid', counts.paid], ['KOT', counts.kot]] as const).map(([label, count]) => <View key={label} style={s.tableCount}><Text style={s.tableCountValue}>{String(count).padStart(2, '0')}</Text><Text style={s.tableCountLabel}>{label.toUpperCase()}</Text></View>)}</View>
-    {visibleFloors.map((floor) => <View key={floor.name} style={s.floorSection}><View style={s.floorHeading}><Text style={s.floorSectionName}>{floor.name}</Text><Text style={s.floorSectionRange}>{floor.range}</Text></View><View style={s.tableGrid}>{floor.tables.map((tableNo) => {
+    {visibleFloors.map((floor) => <View key={floor.id} style={s.floorSection}><View style={s.floorHeading}><Text style={s.floorSectionName}>{floor.name}</Text><Text style={s.floorSectionRange}>{floorRange(floor)}</Text></View><View style={s.tableGrid}>{floor.tables.map((table) => {
+      const tableNo = table.number;
       const status = getTableStatus(tableNo);
       const order = activeOrder(tableNo);
       const elapsed = order ? Math.max(1, Math.floor((clock - order.createdAt) / 60_000)) : null;
       const amount = order ? orderTotals(order).due : null;
       return <Pressable key={tableNo} onPress={() => openTable(tableNo)} style={({ pressed }) => [s.tableCard, s[`table_${status}`], statusOnly && s.tableCardStatus, pressed && s.pressed]}>
-        <Text style={s.tableCardTimer}>{elapsed !== null && status !== 'blank' ? `${elapsed} Min` : ''}</Text><Text style={s.tableCardNumber}>{tableNo > 20 ? `Hall ${tableNo - 20}` : tableNo}</Text><Text style={s.tableCardAmount}>{amount !== null && status !== 'blank' ? money(amount) : statusLabel(status)}</Text><Text style={s.tableCardSub}>{order ? `${order.persons} Persons · ${order.orderType}` : statusLabel(status)}</Text>
+        <Text style={s.tableCardTimer}>{elapsed !== null && status !== 'blank' ? `${elapsed} Min` : ''}</Text><Text style={s.tableCardNumber}>{tableTitle(tableNo)}</Text><Text style={s.tableCardAmount}>{amount !== null && status !== 'blank' ? money(amount) : statusLabel(status)}</Text><Text style={s.tableCardSub}>{order ? `${order.persons} Persons · ${order.orderType}` : `${table.capacity} Seats`}</Text>
       </Pressable>;
     })}</View></View>)}
     <View style={s.tableFooterActions}><Text style={s.tableFooterCaption}>Select a blank table to create an order. Select an active table to view its order.</Text></View>
@@ -136,12 +138,20 @@ function OrderCreationScreen() {
   const { isMobile } = useBreakpoint();
   const router = useRouter();
   const { currentOrder, selectedTable, orders, tableStatuses, addItem, changeQuantity, removeItem, updateOrder, sendKot, printBill, cancelKot, newOrder, notice } = usePosFlow();
+  const { products, floors } = useRestaurantSetup();
   const { user } = useAuth();
   const [category, setCategory] = useState('Popular');
   const [search, setSearch] = useState('');
   const [showStaff, setShowStaff] = useState(false);
   const [showTablePicker, setShowTablePicker] = useState(false);
   const [orderNotice, setOrderNotice] = useState('');
+  const categories = Array.from(new Set(['Popular', ...products.map((product) => product.category)]));
+  const menu: MenuItem[] = products.flatMap((product) => product.portions.map((portion) => ({
+    name: product.portions.length === 1 && portion.name.toLowerCase() === 'regular' ? product.name : `${product.name} · ${portion.name}`,
+    category: product.category,
+    price: portion.price,
+    vegetarian: product.vegetarian,
+  })));
   const order = currentOrder;
   const totals = order ? orderTotals(order) : null;
   const items = menu.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()) && (category === 'Popular' ? item.category === 'Popular' : item.category === category));
@@ -161,7 +171,7 @@ function OrderCreationScreen() {
       <View style={s.orderPanel}>
         <View style={s.serviceTabs}>{(['Dine In', 'Delivery', 'Pick Up'] as OrderType[]).map((type) => <Pressable key={type} onPress={() => updateOrder({ orderType: type, tableNo: type === 'Dine In' ? order.tableNo ?? selectedTable : null })} style={[s.serviceTab, order.orderType === type && s.serviceTabActive]}><Text style={[s.serviceTabText, order.orderType === type && s.serviceTabTextActive]}>{type}</Text></Pressable>)}</View>
         <View style={s.orderMetaGrid}>{order.orderType === 'Dine In' ? <Pressable onPress={() => setShowTablePicker((v) => !v)} style={s.metaField}><Text style={s.fieldLabel}>TABLE NO.</Text><Text style={s.metaValue}>{order.tableNo ? tableTitle(order.tableNo) : 'Select table'}　⌄</Text></Pressable> : <MetaField label="ORDER TYPE" value={order.orderType} />}<MetaField label="PERSONS" value={String(order.persons)} /><Pressable onPress={() => setShowStaff((v) => !v)} style={s.metaField}><Text style={s.fieldLabel}>WAITER / STAFF</Text><Text style={s.metaValue}>{order.waiter}　⌄</Text></Pressable></View>
-        {showTablePicker && <View style={s.tablePicker}>{floors.flatMap((floor) => floor.tables).filter((tableNo) => tableNo === order.tableNo || (!orders.some((other) => other.id !== order.id && other.tableNo === tableNo && !['paid', 'cancelled'].includes(other.status)) && (!tableStatuses[tableNo] || ['blank', 'paid'].includes(tableStatuses[tableNo])))).map((tableNo) => <Pressable key={tableNo} onPress={() => { updateOrder({ tableNo }); setShowTablePicker(false); }} style={s.tablePickerItem}><Text style={s.tablePickerItemText}>{tableTitle(tableNo)}</Text></Pressable>)}</View>}
+        {showTablePicker && <View style={s.tablePicker}>{floors.flatMap((floor) => floor.tables.map((table) => table.number)).filter((tableNo) => tableNo === order.tableNo || (!orders.some((other) => other.id !== order.id && other.tableNo === tableNo && !['paid', 'cancelled'].includes(other.status)) && (!tableStatuses[tableNo] || ['blank', 'paid'].includes(tableStatuses[tableNo])))).map((tableNo) => <Pressable key={tableNo} onPress={() => { updateOrder({ tableNo }); setShowTablePicker(false); }} style={s.tablePickerItem}><Text style={s.tablePickerItemText}>{tableTitle(tableNo)}</Text></Pressable>)}</View>}
         {showStaff && <View style={s.staffChoices}>{['Mihir', 'Ananya', 'Rohan'].map((name) => <Pressable key={name} onPress={() => { updateOrder({ waiter: name }); setShowStaff(false); }} style={s.staffChoice}><Text style={s.staffChoiceText}>{name}</Text></Pressable>)}</View>}
         {order.orderType === 'Dine In' && <View style={s.personControl}><Text style={s.fieldLabel}>Number of Persons</Text><View style={s.personStepper}><Button label="−" small secondary onPress={() => updateOrder({ persons: Math.max(1, order.persons - 1) })} /><Text style={s.personValue}>{order.persons}</Text><Button label="＋" small secondary onPress={() => updateOrder({ persons: order.persons + 1 })} /></View></View>}
         <View style={s.customerFields}><Text style={s.fieldLabel}>CUSTOMER DETAILS</Text><View style={s.customerInputs}><TextInput value={order.customerName} onChangeText={(customerName) => updateOrder({ customerName })} placeholder="Customer name" placeholderTextColor={Colors.muted} style={s.detailInput} /><TextInput value={order.customerPhone} onChangeText={(customerPhone) => updateOrder({ customerPhone })} placeholder="Mobile number" placeholderTextColor={Colors.muted} keyboardType="phone-pad" style={s.detailInput} /></View></View>
@@ -254,11 +264,15 @@ function OnlineOrdersScreen() {
 function SettlementScreen() {
   const { isMobile } = useBreakpoint();
   const router = useRouter();
+  const { floors } = useRestaurantSetup();
   const { currentOrder, selectedTable, updateOrder, changeQuantity, removeItem, settle, notice } = usePosFlow();
   const [mode, setMode] = useState<PaymentMode>('Cash');
   const [amount, setAmount] = useState('');
   const order = currentOrder;
   if (!order) return null;
+  const floorName = order.tableNo === null
+    ? order.orderType
+    : floors.find((floor) => floor.tables.some((table) => table.number === order.tableNo))?.name ?? 'Unassigned';
   const totals = orderTotals(order);
   const due = totals.due;
   const amountValue = amount === '' ? due : Math.max(0, Number(amount) || 0);
@@ -270,7 +284,7 @@ function SettlementScreen() {
   return <ScreenFrame eyebrow="ORDER SETTLEMENT & PAYMENT" title="Settle order" description="Review items, apply bill options, select a payment mode and enter the settlement amount.">
     {notice && <Notice text={notice} success={notice.includes('complete')} />}
     <View style={s.settlementTabs}>{(['Dine In', 'Delivery', 'Pick Up'] as OrderType[]).map((type) => <Pressable key={type} onPress={() => updateOrder({ orderType: type, tableNo: type === 'Dine In' ? order.tableNo ?? selectedTable : null })} style={[s.settlementTab, order.orderType === type && s.settlementTabActive]}><Text style={[s.settlementTabText, order.orderType === type && s.settlementTabTextActive]}>{type}</Text></Pressable>)}</View>
-    <View style={[s.settlementLayout, isMobile && s.settlementLayoutMobile]}><View style={s.settlementOrderPanel}><View style={s.settlementDetails}><MetaField label="TABLE NUMBER" value={order.tableNo ? tableTitle(order.tableNo) : '—'} /><MetaField label="FLOOR / SECTION" value={order.tableNo ? (order.tableNo <= 10 ? 'Ground Floor' : order.tableNo <= 20 ? 'Basement' : 'Party Hall') : order.orderType} /><MetaField label="ORDER REFERENCE" value={order.id} /></View><View style={s.settlementItemsHead}><Text style={s.settleItemName}>ITEM NAME</Text><Text style={s.settleQty}>QTY.</Text><Text style={s.settlePrice}>PRICE</Text></View>{order.items.map((item) => <View key={item.id} style={s.settlementItem}><Pressable onPress={() => removeItem(item.id)} style={s.removeItem}><Text style={s.removeItemText}>×</Text></Pressable><Text style={s.settleItemName}>{item.name}</Text><View style={s.settleQtyControl}><Button label="−" small secondary onPress={() => changeQuantity(item.id, -1)} /><Text>{item.quantity}</Text><Button label="＋" small secondary onPress={() => changeQuantity(item.id, 1)} /></View><Text style={s.settlePrice}>{money(item.price * item.quantity)}</Text></View>)}{order.items.length === 0 && <Text style={s.emptyCart}>This order has no items yet.</Text>}<View style={s.settlementOptions}><Button label={order.bogoOffer ? '✓ BOGO Offer' : 'BOGO Offer'} secondary={!order.bogoOffer} onPress={() => updateOrder({ bogoOffer: !order.bogoOffer })} /><Button label={order.splitBill ? '✓ Split' : 'Split Bill'} secondary={!order.splitBill} onPress={() => updateOrder({ splitBill: !order.splitBill })} /><View style={s.billTotalInline}><Text style={s.fieldLabel}>TOTAL</Text><Text style={s.billTotalAmount}>{money(totals.total)}</Text></View></View><View style={s.paymentModeRow}>{modes.map((value) => <Pressable key={value} onPress={() => setMode(value)} style={s.modeChoice}><View style={[s.radioCircle, mode === value && s.radioCircleActive]} /><Text style={s.modeChoiceText}>{value}</Text></Pressable>)}</View></View>
+    <View style={[s.settlementLayout, isMobile && s.settlementLayoutMobile]}><View style={s.settlementOrderPanel}><View style={s.settlementDetails}><MetaField label="TABLE NUMBER" value={order.tableNo ? tableTitle(order.tableNo) : '—'} /><MetaField label="FLOOR / SECTION" value={floorName} /><MetaField label="ORDER REFERENCE" value={order.id} /></View><View style={s.settlementItemsHead}><Text style={s.settleItemName}>ITEM NAME</Text><Text style={s.settleQty}>QTY.</Text><Text style={s.settlePrice}>PRICE</Text></View>{order.items.map((item) => <View key={item.id} style={s.settlementItem}><Pressable onPress={() => removeItem(item.id)} style={s.removeItem}><Text style={s.removeItemText}>×</Text></Pressable><Text style={s.settleItemName}>{item.name}</Text><View style={s.settleQtyControl}><Button label="−" small secondary onPress={() => changeQuantity(item.id, -1)} /><Text>{item.quantity}</Text><Button label="＋" small secondary onPress={() => changeQuantity(item.id, 1)} /></View><Text style={s.settlePrice}>{money(item.price * item.quantity)}</Text></View>)}{order.items.length === 0 && <Text style={s.emptyCart}>This order has no items yet.</Text>}<View style={s.settlementOptions}><Button label={order.bogoOffer ? '✓ BOGO Offer' : 'BOGO Offer'} secondary={!order.bogoOffer} onPress={() => updateOrder({ bogoOffer: !order.bogoOffer })} /><Button label={order.splitBill ? '✓ Split' : 'Split Bill'} secondary={!order.splitBill} onPress={() => updateOrder({ splitBill: !order.splitBill })} /><View style={s.billTotalInline}><Text style={s.fieldLabel}>TOTAL</Text><Text style={s.billTotalAmount}>{money(totals.total)}</Text></View></View><View style={s.paymentModeRow}>{modes.map((value) => <Pressable key={value} onPress={() => setMode(value)} style={s.modeChoice}><View style={[s.radioCircle, mode === value && s.radioCircleActive]} /><Text style={s.modeChoiceText}>{value}</Text></Pressable>)}</View></View>
       <View style={s.settleSidePanel}><SectionTitle title="Settlement details" subtitle="Confirm the payment for this bill." /><BillRow label="Subtotal" value={money(totals.subtotal)} /><BillRow label="Discount / BOGO" value={money(totals.discount)} /><BillRow label={`Tax (${order.taxRate}%)`} value={money(totals.tax)} /><View style={s.settleTotal}><Text style={s.settleTotalLabel}>Total bill amount</Text><Text style={s.settleTotalValue}>{money(totals.total)}</Text></View>{order.splitBill && <BillRow label={`Per person (${order.persons})`} value={money(Math.ceil(totals.total / order.persons))} />}<Text style={s.fieldLabel}>PAYMENT MODE</Text><Text style={s.modeSelected}>{mode}</Text><Text style={s.fieldLabel}>SETTLEMENT AMOUNT</Text><TextInput value={amount === '' ? String(due) : amount} onChangeText={(value) => setAmount(value)} keyboardType="decimal-pad" style={s.settlementAmountInput} /><BillRow label="Balance due" value={money(Math.max(0, due - amountValue))} /><Button label={!order.items.length ? 'Add items first' : mode === 'Due' ? 'Save as Due' : canComplete ? 'Settle & Save' : 'Save Partial Payment'} onPress={settleNow} disabled={!order.items.length} /><Text style={s.subtleNote}>{canComplete ? 'Full settlement closes the order and releases the table.' : 'A partial or due payment keeps the order open and the table in service.'}</Text></View>
     </View>
   </ScreenFrame>;

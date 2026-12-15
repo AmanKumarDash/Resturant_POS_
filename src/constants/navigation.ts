@@ -8,6 +8,7 @@ export const navigationItems = [
   { label: 'Reports', href: '/reports', icon: 'bar_chart', iosIcon: 'chart.bar.fill' },
   { label: 'Management', href: '/management', icon: 'account_tree', iosIcon: 'person.3.fill' },
   { label: 'Configuration', href: '/configuration', icon: 'tune', iosIcon: 'slider.horizontal.3' },
+  { label: 'Menu & floor setup', href: '/menu-setup', icon: 'restaurant_menu', iosIcon: 'fork.knife' },
   { label: 'Restaurant', href: '/restaurant', icon: 'storefront', iosIcon: 'building.2.fill' },
   { label: 'Inventory', href: '/inventory', icon: 'inventory_2', iosIcon: 'shippingbox.fill' },
   { label: 'Kitchens', href: '/kitchens', icon: 'countertops', iosIcon: 'flame.fill' },

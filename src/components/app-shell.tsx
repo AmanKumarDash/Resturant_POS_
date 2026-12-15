@@ -14,12 +14,18 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { AppText as Text } from '@/components/ui/app-text';
 
 function View({ children, ...props }: ComponentProps<typeof NativeView>) {
-  const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
+  const safeChildren = Children.map(children, (child) => {
+    if (typeof child !== 'string') return child;
+    return child.trim() ? <Text>{child}</Text> : null;
+  });
   return <NativeView {...props}>{safeChildren}</NativeView>;
 }
 
 function ScrollView({ children, ...props }: ComponentProps<typeof NativeScrollView>) {
-  const safeChildren = Children.map(children, (child) => typeof child === 'string' && child.trim() ? <Text>{child}</Text> : child);
+  const safeChildren = Children.map(children, (child) => {
+    if (typeof child !== 'string') return child;
+    return child.trim() ? <Text>{child}</Text> : null;
+  });
   return <NativeScrollView {...props}>{safeChildren}</NativeScrollView>;
 }
 
@@ -159,7 +165,7 @@ export function AppShell() {
               {!isMobile && user.role !== 'waiter' && <Link href={'/order-creation' as Href} asChild><Pressable style={({ pressed }) => StyleSheet.flatten([styles.addButton, pressed && styles.pressed])}><AppIcon name="add" iosName="plus" color={Colors.surface} size={19} /><Text style={styles.addButtonText}>New order</Text></Pressable></Link>}
             </View>
           </View>
-          {isMobile && user.role === 'waiter' && <View style={styles.waiterServiceBar}><Link href={'/online-orders' as Href} asChild><Pressable style={styles.waiterServiceItem}><Text style={styles.waiterServiceText}>Online Orders</Text></Pressable></Link><Link href={'/table-management' as Href} asChild><Pressable style={[styles.waiterServiceItem, styles.waiterServiceActive]}><Text style={[styles.waiterServiceText, styles.waiterServiceTextActive]}>Dine In</Text></Pressable></Link><Pressable style={styles.waiterServiceItem} onPress={() => { newOrder(null, 'Delivery'); router.push('/order-creation' as Href); }}><Text style={styles.waiterServiceText}>Delivery</Text></Pressable><Pressable style={styles.waiterServiceItem} onPress={() => { newOrder(null, 'Pick Up'); router.push('/order-creation' as Href); }}><Text style={styles.waiterServiceText}>Pick Up</Text></Pressable></View>}
+          {isMobile && user.role === 'waiter' && <View style={styles.waiterServiceBar}><Link href={'/online-orders' as Href} asChild><Pressable style={styles.waiterServiceItem}><Text style={styles.waiterServiceText}>Online Orders</Text></Pressable></Link><Link href={'/table-management' as Href} asChild><Pressable style={StyleSheet.flatten([styles.waiterServiceItem, styles.waiterServiceActive])}><Text style={[styles.waiterServiceText, styles.waiterServiceTextActive]}>Dine In</Text></Pressable></Link><Pressable style={styles.waiterServiceItem} onPress={() => { newOrder(null, 'Delivery'); router.push('/order-creation' as Href); }}><Text style={styles.waiterServiceText}>Delivery</Text></Pressable><Pressable style={styles.waiterServiceItem} onPress={() => { newOrder(null, 'Pick Up'); router.push('/order-creation' as Href); }}><Text style={styles.waiterServiceText}>Pick Up</Text></Pressable></View>}
           <View style={styles.routeArea}><Stack screenOptions={{ headerShown: false, animation: 'fade' }} /></View>
           {isMobile && <View style={styles.mobileNavWrap}>
             {moreOpen && <ScrollView style={styles.moreMenu} showsVerticalScrollIndicator={false}>{moreItems.map((item) => <Link key={item.href} href={item.href as Href} asChild><Pressable accessibilityRole="button" accessibilityState={{ selected: pathname === item.href }} onPress={() => setMoreOpen(false)} style={({ pressed }) => StyleSheet.flatten([styles.moreMenuItem, pathname === item.href && styles.moreMenuItemActive, pressed && styles.pressed])}><AppIcon name={item.icon} iosName={item.iosIcon} color={pathname === item.href ? Colors.brand : Colors.muted} size={18} /><Text style={[styles.moreMenuLabel, pathname === item.href && styles.moreMenuLabelActive]}>{item.label}</Text></Pressable></Link>)}</ScrollView>}
