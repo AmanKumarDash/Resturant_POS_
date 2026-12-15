@@ -1,14 +1,13 @@
 :root {
-  --font-display:
-    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-display: 'Inter', sans-serif;
+  --font-mono: 'Inter', sans-serif;
+  --font-rounded: 'Inter', sans-serif;
+  --font-serif: 'Inter', sans-serif;
 }
 
 html,
 body,
 #root {
   font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
 }

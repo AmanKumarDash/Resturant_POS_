@@ -1,5 +1,4 @@
 import '@/global.css';
-import { Platform } from 'react-native';
 
 export const Colors = {
   brand: '#2368E8',
@@ -30,15 +29,10 @@ export const Colors = {
 
 export type ThemeColor = keyof typeof Colors.light;
 export const Fonts = {
-  sans: Platform.select({
-    ios: 'System',
-    android: 'sans-serif',
-    web: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    default: 'sans-serif',
-  }) ?? 'sans-serif',
-  serif: 'serif',
-  rounded: Platform.select({ ios: 'System', android: 'sans-serif-rounded', default: 'sans-serif' }) ?? 'sans-serif',
-  mono: 'monospace',
+  sans: 'Inter',
+  serif: 'Inter',
+  rounded: 'Inter',
+  mono: 'Inter',
 } as const;
 
 export const FontWeights = {
@@ -50,11 +44,11 @@ export const FontWeights = {
 
 export const Typography = {
   caption: 12,
-  label: 13,
-  body: 15,
+  label: 12,
+  body: 14,
   bodyLarge: 16,
-  sectionTitle: 18,
-  pageTitle: 28,
+  sectionTitle: 20,
+  pageTitle: 26,
 } as const;
 
 export const Spacing = {

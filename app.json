@@ -33,6 +33,43 @@
           "image": "./assets/images/smaket-logo.png",
           "imageWidth": 200
         }
+      ],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Inter",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/Inter-Variable.ttf",
+                    "weight": 400,
+                    "axes": { "wght": 400 }
+                  },
+                  {
+                    "path": "./assets/fonts/Inter-Variable.ttf",
+                    "weight": 500,
+                    "axes": { "wght": 500 }
+                  },
+                  {
+                    "path": "./assets/fonts/Inter-Variable.ttf",
+                    "weight": 600,
+                    "axes": { "wght": 600 }
+                  },
+                  {
+                    "path": "./assets/fonts/Inter-Variable.ttf",
+                    "weight": 700,
+                    "axes": { "wght": 700 }
+                  }
+                ]
+              }
+            ]
+          },
+          "ios": {
+            "fonts": ["./assets/fonts/Inter-Variable.ttf"]
+          }
+        }
       ]
     ],
     "experiments": {

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { demoUsers, useAuth, type UserRole } from '@/components/auth-state';
 import { AppText as Text } from '@/components/ui/app-text';
+import { AppTextInput as TextInput } from '@/components/ui/app-text-input';
 import { Colors } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 
@@ -67,31 +68,31 @@ const styles = StyleSheet.create({
   layoutMobile: { maxWidth: 500, minHeight: 0, flexDirection: 'column' },
   brandPanel: { flex: 0.82, minWidth: 275, padding: 34, backgroundColor: Colors.sidebar },
   brandMark: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: Colors.accent },
-  brandMarkText: { color: Colors.sidebar, fontSize: 25, fontWeight: '900' },
-  brandName: { marginTop: 19, color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
-  brandCaption: { marginTop: 3, color: Colors.sidebarMuted, fontSize: 9, letterSpacing: 2, fontWeight: '700' },
+  brandMarkText: { color: Colors.sidebar, fontSize: 25, fontWeight: '700' },
+  brandName: { marginTop: 19, color: '#FFFFFF', fontSize: 21, fontWeight: '700' },
+  brandCaption: { marginTop: 3, color: Colors.sidebarMuted, fontSize: 12, letterSpacing: 2, fontWeight: '700' },
   brandRule: { width: 44, height: 3, marginTop: 25, borderRadius: 2, backgroundColor: Colors.accent },
-  brandTitle: { marginTop: 19, color: '#FFFFFF', fontSize: 25, lineHeight: 32, fontWeight: '800' },
-  brandDescription: { maxWidth: 340, marginTop: 10, color: '#BBC7D9', fontSize: 12, lineHeight: 19 },
+  brandTitle: { marginTop: 19, color: '#FFFFFF', fontSize: 26, lineHeight: 32, fontWeight: '700' },
+  brandDescription: { maxWidth: 340, marginTop: 10, color: '#BBC7D9', fontSize: 14, lineHeight: 20 },
   steps: { marginTop: 24, gap: 17 },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
-  stepNumber: { color: Colors.accent, fontSize: 10, fontWeight: '800' },
+  stepNumber: { color: Colors.accent, fontSize: 12, fontWeight: '700' },
   stepCopy: { flex: 1 },
   stepTitle: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  stepDetail: { marginTop: 3, color: Colors.sidebarMuted, fontSize: 10, lineHeight: 15 },
+  stepDetail: { marginTop: 3, color: Colors.sidebarMuted, fontSize: 14, lineHeight: 20 },
   loginPanel: { flex: 1, minWidth: 0, padding: 34, justifyContent: 'center' },
-  eyebrow: { color: Colors.brand, fontSize: 9, fontWeight: '800', letterSpacing: 1.4 },
-  heading: { marginTop: 7, color: Colors.ink, fontSize: 22, fontWeight: '800' },
-  subheading: { marginTop: 5, color: Colors.muted, fontSize: 11, lineHeight: 17 },
-  label: { marginTop: 17, marginBottom: 6, color: Colors.ink, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  eyebrow: { color: Colors.brand, fontSize: 12, fontWeight: '700', letterSpacing: 1.4 },
+  heading: { marginTop: 7, color: Colors.ink, fontSize: 26, fontWeight: '700' },
+  subheading: { marginTop: 5, color: Colors.muted, fontSize: 14, lineHeight: 20 },
+  label: { marginTop: 17, marginBottom: 6, color: Colors.ink, fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
   input: { height: 42, paddingHorizontal: 11, borderWidth: 1, borderColor: Colors.border, borderRadius: 7, backgroundColor: '#FFFFFF', color: Colors.ink, fontSize: 12 },
   signInButton: { minHeight: 43, marginTop: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 7, backgroundColor: Colors.brand },
-  signInText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  signInText: { color: '#FFFFFF', fontSize: 12, fontWeight: '500' },
   signInArrow: { position: 'absolute', right: 13, color: '#FFFFFF', fontSize: 18 },
   pressed: { opacity: 0.78 },
   divider: { marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 9 },
   dividerLine: { flex: 1, height: 1, backgroundColor: Colors.border },
-  dividerText: { color: Colors.muted, fontSize: 8, fontWeight: '800', letterSpacing: 0.7 },
+  dividerText: { color: Colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.7 },
   demoList: { marginTop: 10, gap: 7 },
   demoCard: { minHeight: 66, paddingHorizontal: 9, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderColor: Colors.border, borderRadius: 8, backgroundColor: '#FFFFFF' },
   demoCardPressed: { borderColor: Colors.brand, backgroundColor: Colors.brandSoft },
@@ -102,11 +103,11 @@ const styles = StyleSheet.create({
   demoIconTextAdmin: { color: '#9A7109' },
   demoIconTextKitchen: { color: Colors.green },
   demoCopy: { flex: 1 },
-  demoName: { color: Colors.ink, fontSize: 10, fontWeight: '800' },
+  demoName: { color: Colors.ink, fontSize: 12, fontWeight: '500' },
   demoAccess: { marginTop: 2, color: Colors.muted, fontSize: 8 },
-  demoEmail: { marginTop: 4, color: Colors.brand, fontSize: 8, fontWeight: '600' },
+  demoEmail: { marginTop: 4, color: Colors.brand, fontSize: 12, fontWeight: '600' },
   demoArrow: { color: Colors.muted, fontSize: 22 },
   errorBox: { marginTop: 12, padding: 9, borderRadius: 6, backgroundColor: Colors.redSoft },
   errorText: { color: Colors.red, fontSize: 10 },
-  demoNote: { marginTop: 12, color: Colors.muted, fontSize: 8, lineHeight: 13, textAlign: 'center' },
+  demoNote: { marginTop: 12, color: Colors.muted, fontSize: 12, lineHeight: 13, textAlign: 'center' },
 });

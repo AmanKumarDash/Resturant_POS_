@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   productName: {
     marginTop: 18,
     color: '#E8C968',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 3,
   },
